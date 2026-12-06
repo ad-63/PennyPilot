@@ -1,6 +1,13 @@
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 
 RELEASES = [
+    {"version": "1.6.1", "date": "2026-12-05",
+     "summary": "Income added to the calendar.",
+     "sections": {
+         "Improvements": ["Calendar days now show income as green +amounts next to your spending",
+                          "Switch the shading between Spending and Income",
+                          "Total income and net result for the month, and your top income days",
+                          "Clicking a day lists both its expenses and its income"]}},
     {"version": "1.6.0", "date": "2026-12-05",
      "summary": "Spending calendar.",
      "sections": {

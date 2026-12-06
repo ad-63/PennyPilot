@@ -82,6 +82,10 @@ nav a .bd{margin-left:auto}nav hr{border:0;border-top:1px solid #12301f;margin:1
 .cc:hover{border-color:var(--pri);transform:translateY(-1px)}.cc .am{font-weight:700;font-size:13px;color:#fff}.cc.today{box-shadow:0 0 0 2px var(--pri)}.cc.sel{outline:2px solid #fff;outline-offset:1px}
 .cl{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0}.ramp{display:inline-block;width:180px;height:8px;border-radius:6px;background:linear-gradient(90deg,rgba(255,77,109,.16),rgba(255,77,109,.9))}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border-radius:20px;padding:6px 14px;border-color:#6b1d2d;color:#ffb3c0}#cday h4{margin:16px 0 4px}
+.cst{grid-template-columns:repeat(4,1fr)}.cc .amt{display:block}.cc .am{display:block}.cc .ai2{display:block;font-weight:700;font-size:12px;color:#7dff9b}
+.cg.inc .cc .am,.cg.inc .cc .ai2{color:#fff;text-shadow:0 1px 2px #000}.cg.inc .cc .am{color:#ffb3c0}.ramp.g{background:linear-gradient(90deg,rgba(34,255,110,.16),rgba(34,255,110,.66))}
+.chip.g{border-color:#1d8a47;color:#a8ffc8}.bar .tabs button{padding:6px 14px}
+@media(max-width:760px){.cst{grid-template-columns:1fr 1fr}}
 </style></head><body>
 <nav id="nav"><img src="/static/logo.png?v=2" alt="PennyPilot" class="logo"></nav><main id="main"></main><dialog id="dlg"></dialog><div id="toast"></div>
 <script>
@@ -240,22 +244,27 @@ const spark=(a,c)=>{if(a.length<2)a=[0,0];const mx=Math.max(...a),mn=Math.min(..
 const txFields=(ex,cats)=>[{n:'title',l:'Title',t:'text',a:'required maxlength=120'},{n:'amount',l:'Amount',t:'number',a:'required min=0.01 step=.01'},{n:'category_id',l:'Category',t:'select',o:cats},{n:'date',l:'Date',t:'date',a:'required'},...ex?[{n:'time',l:'Time (optional)',t:'time'}]:[],{n:'payment_method_id',l:'Payment method',t:'select',o:M.payment_methods},{n:'note',l:'Note (optional)',t:'area'}];
 async function quickAdd(k){M=await api('meta');const ex=k=='expenses',cats=(ex?M.expense_categories:M.income_categories).filter(c=>!c.archived);
 form(ex?'Add expense':'Add income',txFields(ex,cats),{date:today(),...ex?{time:new Date().toTimeString().slice(0,5)}:{}},async v=>{await api(k,'POST',v);toast('Saved');badge();go('dash')})}
-async function spendCal(el,cm){
-const[y,m]=cm.split('-').map(Number),nav=n=>{const t=new Date(y,m-1+n,1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')};
+async function spendCal(el,cm,mode='spend'){
+const[y,m]=cm.split('-').map(Number),nav=n=>{const t=new Date(y,m-1+n,1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')},inc=mode=='income';
 el.innerHTML='<div class=ld>Loading calendar…</div>';
 let d;try{d=await api('calendar?month='+cm)}catch{el.innerHTML='<div class=empty>Could not load the calendar.</div>';return}
-const first=new Date(y,m-1,1).getDay(),dim=new Date(y,m,0).getDate(),map={},td=today(),k=v=>v>=1000?(v/1000).toFixed(1).replace('.0','')+'k':String(Math.round(v));
-d.days.forEach(x=>map[+x.d.slice(8)]=x);let cells='<i></i>'.repeat(first);
-for(let i=1;i<=dim;i++){const x=map[i],ds=cm+'-'+String(i).padStart(2,'0'),r=x&&d.max?x.total/d.max:0,tip=x?fmt(x.total)+' · '+x.n+' transaction'+(x.n>1?'s':''):'No spending';
-cells+=`<button class="cc${ds==td?' today':''}" data-d="${ds}" ${x?`style="background:rgba(255,77,109,${(.16+.74*Math.pow(r,.65)).toFixed(2)})"`:''} aria-label="${MN[m-1]} ${i}: ${tip}" title="${tip}"><span>${i}</span>${x?`<span class=am>${k(x.total)}</span>`:''}</button>`}
-el.innerHTML=`<div class=bar><h3 class=ct>${ico('hist',22)} Spending Calendar</h3><div class=cn><button id=cp aria-label="Previous month">‹</button><span>${MN[m-1]} ${y}</span><button id=cnx aria-label="Next month">›</button></div></div>
-<div class=cst><div><small>Total spent</small><b>${fmt(d.total)}</b></div><div><small>Daily average</small><b>${fmt(d.average)}</b></div><div><small>Most expensive day</small><b>${d.top[0]?fd(d.top[0].d)+' · '+fmt(d.top[0].total):'None yet'}</b></div></div>
-<div class=cg>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(n=>`<span class=hd>${n}</span>`).join('')}${cells}</div>
-<div class=cl><small>${fmt(0)}</small><i class=ramp></i><small>${fmt(d.max)}</small></div>
-${d.top.length?`<h4 class=mu>Top expensive days</h4><div class=chips>${d.top.map((x,i)=>`<button class=chip data-d="${x.d}">${i+1}. ${fd(x.d)} · ${fmt(x.total)}</button>`).join('')}</div>`:'<div class=empty>No spending recorded in this month</div>'}<div id=cday></div>`;
-$('#cp').onclick=()=>spendCal(el,nav(-1));$('#cnx').onclick=()=>spendCal(el,nav(1));
+const first=new Date(y,m-1,1).getDay(),dim=new Date(y,m,0).getDate(),E={},I={},td=today(),k=v=>v>=1000?(v/1000).toFixed(1).replace('.0','')+'k':String(Math.round(v));
+d.days.forEach(x=>E[+x.d.slice(8)]=x);d.income_days.forEach(x=>I[+x.d.slice(8)]=x);
+const mx=inc?d.income_max:d.max,col=inc?'34,255,110':'255,77,109',cur=inc?I:E,topl=inc?d.top_income:d.top;let cells='<i></i>'.repeat(first);
+for(let i=1;i<=dim;i++){const e=E[i],g=I[i],c=cur[i],ds=cm+'-'+String(i).padStart(2,'0'),r=c&&mx?c.total/mx:0,tip=[e&&`Spent ${fmt(e.total)} (${e.n})`,g&&`Income ${fmt(g.total)} (${g.n})`].filter(Boolean).join(' · ')||'No transactions';
+cells+=`<button class="cc${ds==td?' today':''}" data-d="${ds}" ${c?`style="background:rgba(${col},${(.16+.5*Math.pow(r,.65)+(inc?0:.24)).toFixed(2)})"`:''} aria-label="${MN[m-1]} ${i}: ${tip}" title="${tip}"><span>${i}</span><div class=amt>${e?`<span class=am>${k(e.total)}</span>`:''}${g?`<span class=ai2>+${k(g.total)}</span>`:''}</div></button>`}
+const net=d.income_total-d.total;
+el.innerHTML=`<div class=bar><h3 class=ct>${ico('hist',22)} Spending Calendar</h3><div class=tabs><button data-mo=spend class="${inc?'':'on'}">Spending</button><button data-mo=income class="${inc?'on':''}">Income</button></div><div class=cn><button id=cp aria-label="Previous month">‹</button><span>${MN[m-1]} ${y}</span><button id=cnx aria-label="Next month">›</button></div></div>
+<div class=cst><div><small>Total spent</small><b>${fmt(d.total)}</b></div><div><small>Total income</small><b class=pos>${fmt(d.income_total)}</b></div><div><small>Net</small><b class="${net<0?'neg':'pos'}">${fmt(net)}</b></div><div><small>${inc?'Biggest income day':'Most expensive day'}</small><b>${topl[0]?fd(topl[0].d)+' · '+fmt(topl[0].total):'None yet'}</b></div></div>
+<div class="cg${inc?' inc':''}">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(n=>`<span class=hd>${n}</span>`).join('')}${cells}</div>
+<div class=cl><small>${fmt(0)}</small><i class="ramp${inc?' g':''}"></i><small>${fmt(mx)}</small><small>· green + = income</small></div>
+${topl.length?`<h4 class=mu>${inc?'Top income days':'Top expensive days'}</h4><div class=chips>${topl.map((x,i)=>`<button class="chip${inc?' g':''}" data-d="${x.d}">${i+1}. ${fd(x.d)} · ${fmt(x.total)}</button>`).join('')}</div>`:`<div class=empty>No ${inc?'income':'spending'} recorded in this month</div>`}<div id=cday></div>`;
+$('#cp').onclick=()=>spendCal(el,nav(-1),mode);$('#cnx').onclick=()=>spendCal(el,nav(1),mode);
+el.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>spendCal(el,cm,b.dataset.mo));
 el.onclick=async e=>{const b=e.target.closest('[data-d]');if(!b)return;document.querySelectorAll('.cc.sel').forEach(c=>c.classList.remove('sel'));document.querySelector(`.cc[data-d="${b.dataset.d}"]`)?.classList.add('sel');
-try{const r=await api(`expenses?from=${b.dataset.d}&to=${b.dataset.d}&sort=amt_desc`);$('#cday').innerHTML=`<h4>${fd(b.dataset.d)} · ${r.length} expense${r.length==1?'':'s'}</h4>`+(r.length?r.map(x=>`<div class=tr><div class=t><b>${esc(x.title)}</b><small><span class=dot style="background:${x.color}"></span>${esc(x.category)} · ${esc(x.payment_method)}</small></div><span class="a neg">-${fmt(x.amount)}</span></div>`).join(''):'<div class=empty>No spending on this day</div>')}catch{}}}
+try{const q=`from=${b.dataset.d}&to=${b.dataset.d}&sort=amt_desc`,[ex,ic]=await Promise.all([api('expenses?'+q),api('income?'+q)]);
+const rows=(l,s,c)=>l.map(x=>`<div class=tr><div class=t><b>${esc(x.title)}</b><small><span class=dot style="background:${x.color}"></span>${esc(x.category)} · ${esc(x.payment_method)}</small></div><span class="a ${c}">${s}${fmt(x.amount)}</span></div>`).join('');
+$('#cday').innerHTML=`<h4>${fd(b.dataset.d)}</h4>`+(ex.length||ic.length?(ic.length?`<small>Income</small>${rows(ic,'+','pos')}`:'')+(ex.length?`<small>Expenses</small>${rows(ex,'-','neg')}`:''):'<div class=empty>No transactions on this day</div>')}catch{}}}
 const NAV=[[['dash','Dashboard','home'],['exp','Expenses','wallet'],['inc','Income','up'],['cats','Categories','grid'],['reports','Reports','bar'],['analytics','Analytics','trend'],['assistant','AI Assistant','spark']],[['notifications','Notifications','bell'],['rate','Rate PennyPilot','star']],[['security','Security','shield'],['settings','Settings','gear'],['profile','Profile','user']]];
 async function go(p){page=p;location.hash=p;Object.values(ch).forEach(c=>c?.destroy());ch={};$('#main').onclick=null;
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.p==p));$('#main').innerHTML='<div class=ld>Loading…</div>';try{await P[p]()}catch{$('#main').innerHTML='<div class=ld>Something went wrong. Please refresh the page.</div>'}}

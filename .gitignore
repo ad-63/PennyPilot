@@ -1,0 +1,29 @@
+
+# Python virtual environments
+venv/
+.venv/
+.venv-*/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# User profile pictures and uploads
+uploads/
+static/uploads/
+profile_uploads/
+
+# Secret keys and credentials
+.secret_key
+.env
+.env.*
+
+# Local database backups
+*.sql.bak
+*.dump
+*.sqlite3
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db

@@ -253,14 +253,18 @@ def dashboard():
 @app.get("/api/calendar")
 def calendar_data():
     m = month_arg()
-    rows = q("SELECT CAST(expense_date AS CHAR) d,SUM(amount) total,COUNT(*) n FROM expenses WHERE user_id=%s AND LEFT(expense_date,7)=%s GROUP BY expense_date ORDER BY expense_date", [uid(), m])
+    day_sql = "SELECT CAST({c} AS CHAR) d,SUM(amount) total,COUNT(*) n FROM {t} WHERE user_id=%s AND LEFT({c},7)=%s GROUP BY {c} ORDER BY {c}"
+    rows = q(day_sql.format(c="expense_date", t="expenses"), [uid(), m])
+    inc = q(day_sql.format(c="income_date", t="income"), [uid(), m])
     total = sum(float(r["total"]) for r in rows)
     y, mo = int(m[:4]), int(m[5:])
     dim = monthrange(y, mo)[1]
     now = date.today()
     elapsed = now.day if (now.year, now.month) == (y, mo) else dim
-    return jsonify(month=m, days=rows, total=total, average=total / elapsed,
-                   max=max((float(r["total"]) for r in rows), default=0), top=sorted(rows, key=lambda r: -r["total"])[:3])
+    top = lambda lst: sorted(lst, key=lambda r: -r["total"])[:3]
+    best = lambda lst: max((float(r["total"]) for r in lst), default=0)
+    return jsonify(month=m, days=rows, total=total, average=total / elapsed, max=best(rows), top=top(rows),
+                   income_days=inc, income_total=sum(float(r["total"]) for r in inc), income_max=best(inc), top_income=top(inc))
 
 @app.get("/api/reports")
 def reports():
