@@ -9,9 +9,9 @@ from flask.json.provider import DefaultJSONProvider
 import mysql.connector
 
 CFG = dict(
-    host="localhost",
-    user="root",
-    password="adwitiya123",
+    host=os.getenv("DB_HOST", "localhost"),
+    user=os.getenv("DB_USER", "root"),
+    password=os.getenv("DB_PASS", ""),
     database="pennypilot"
 )
 
